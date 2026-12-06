@@ -61,6 +61,19 @@ On macOS, use `agy-bin`:
 nix run .#agy-bin
 ```
 
+### Optional Cachix cache
+
+When a Cachix cache is configured, CI publishes the `x86_64-linux`
+`agy-fhs-live` wrapper and its runtime dependencies. Enable the cache with
+`cachix use <cache-name>` before running Nix. This is optional: without the
+cache, Nix builds the same wrapper locally. The wrapper still downloads the
+CLI from Google at runtime. The `agy-bin` and `agy-sandboxed` outputs contain
+Google's binary and are not published to Cachix.
+
+To enable publishing, set the repository Actions variable `CACHIX_CACHE_NAME`
+and the secret `CACHIX_AUTH_TOKEN` to a write token scoped to that cache. Run
+the CI workflow on `main` to seed it. Pull requests never publish to the cache.
+
 ## Mutable Live Wrapper
 
 The live wrapper keeps the upstream binary outside `/nix/store`:
