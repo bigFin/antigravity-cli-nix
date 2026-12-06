@@ -145,6 +145,14 @@ then updates `packages/pin.json` with the latest URLs and Nix hashes.
 The pinned package is refreshed through this manifest update flow. The live
 wrapper remains intentionally mutable at runtime.
 
+## Automated Updates
+
+The scheduled workflows open or refresh PRs that change only `flake.lock` or
+`packages/pin.json`. GitHub auto-merges them once the required `nix` CI check
+passes. The workflows use `UPDATE_PR_TOKEN` to open the PRs so PR CI runs; no
+separate approval token is needed. Dependabot PRs that change GitHub Actions
+workflows still require a manual merge.
+
 ## License
 
 The Nix expressions and scripts in this repository are MIT-licensed. Google
