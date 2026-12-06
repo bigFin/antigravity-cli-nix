@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   update:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
 
     steps:
@@ -39,6 +40,7 @@ jobs:
           token: ${{ secrets.UPDATE_PR_TOKEN }}
           branch: update/antigravity-cli
           add-paths: packages/pin.json
+          delete-branch: true
           title: Update pinned Antigravity CLI
           commit-message: Update pinned Antigravity CLI
           body: |
@@ -48,22 +50,16 @@ jobs:
             The live FHS wrapper
             remains a runtime bootstrapper.
 
-      - name: Approve pull request
-        if: steps.cpr.outputs.pull-request-number != ''
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          github-token: ${{ secrets.AUTO_APPROVE_TOKEN }}
-          script: |
-            await github.rest.pulls.createReview({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: Number('${{ steps.cpr.outputs.pull-request-number }}'),
-              event: 'APPROVE',
-              body: 'Auto-approved trusted scheduled update PR.'
-            });
-
       - name: Enable auto-merge
         if: steps.cpr.outputs.pull-request-number != ''
         env:
           GH_TOKEN: ${{ secrets.UPDATE_PR_TOKEN }}
-        run: gh pr merge "${{ steps.cpr.outputs.pull-request-number }}" --auto --squash --delete-branch
+          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
+          PR_HEAD: ${{ steps.cpr.outputs.pull-request-head-sha }}
+        run: |
+          changed_paths="$(gh pr diff "$PR_NUMBER" --name-only)"
+          if [[ "$changed_paths" != "packages/pin.json" || -z "$PR_HEAD" ]]; then
+            echo "Refusing to auto-merge: expected only packages/pin.json and a known PR head." >&2
+            exit 1
+          fi
+          gh pr merge "$PR_NUMBER" --auto --squash --match-head-commit "$PR_HEAD"
