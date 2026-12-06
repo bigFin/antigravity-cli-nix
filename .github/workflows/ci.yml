@@ -30,7 +30,22 @@ jobs:
         run: nix flake check --all-systems
 
       - name: Build packages
+        id: build
         run: |
-          nix build .#agy-bin
-          nix build .#agy-fhs-live
-          nix build .#agy-sandboxed
+          nix build --no-link .#agy-bin .#agy-sandboxed
+          live_path="$(nix build --no-link --print-out-paths .#agy-fhs-live)"
+          echo "live_path=$live_path" >> "$GITHUB_OUTPUT"
+
+      - name: Publish live wrapper to Cachix
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          vars.CACHIX_CACHE_NAME != ''
+        env:
+          CACHIX_CACHE_NAME: ${{ vars.CACHIX_CACHE_NAME }}
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          LIVE_PATH: ${{ steps.build.outputs.live_path }}
+        run: |
+          : "${CACHIX_AUTH_TOKEN:?Set the CACHIX_AUTH_TOKEN repository secret}"
+          : "${LIVE_PATH:?Missing agy-fhs-live build output}"
+          nix run --inputs-from . nixpkgs#cachix -- push "$CACHIX_CACHE_NAME" "$LIVE_PATH"

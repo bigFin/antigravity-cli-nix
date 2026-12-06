@@ -61,6 +61,24 @@ On macOS, use `agy-bin`:
 nix run .#agy-bin
 ```
 
+### Optional Cachix cache
+
+CI publishes the `x86_64-linux` `agy-fhs-live` wrapper and its runtime
+dependencies to the public `antigravity-cli-nix` cache. Enable it with:
+
+```sh
+cachix use antigravity-cli-nix
+nix run github:bigFin/antigravity-cli-nix
+```
+
+The cache is optional: without it, Nix builds the same wrapper locally. The
+wrapper still downloads the CLI from Google at runtime. The `agy-bin` and
+`agy-sandboxed` outputs contain Google's binary and are not published to Cachix.
+
+Publishing uses the repository Actions variable `CACHIX_CACHE_NAME` and a
+cache-scoped write token in `CACHIX_AUTH_TOKEN`. Only pushes to `main` and
+manual CI runs on `main` publish; pull requests never publish.
+
 ## Mutable Live Wrapper
 
 The live wrapper keeps the upstream binary outside `/nix/store`:
